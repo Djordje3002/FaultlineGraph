@@ -1,0 +1,37 @@
+[
+  {
+    "service": "storage",
+    "id": "R01",
+    "text": "Compare disk queue depth with write latency. Check whether a scheduled compaction overlaps the spike."
+  },
+  {
+    "service": "ledger",
+    "id": "R02",
+    "text": "Inspect commit duration by shard. Check the storage queue before increasing worker counts."
+  },
+  {
+    "service": "cache",
+    "id": "R03",
+    "text": "Overlay evictions and cold reads with the last threshold change."
+  },
+  {
+    "service": "replica",
+    "id": "R04",
+    "text": "Check the last applied log offset and the leader watermark."
+  },
+  {
+    "service": "mail",
+    "id": "R05",
+    "text": "Break delivery backlog down by destination. Inspect the oldest outstanding message."
+  },
+  {
+    "service": "legacy",
+    "id": "R06",
+    "text": "Check lease renewal time and the current routing manifest."
+  },
+  {
+    "service": "payments",
+    "id": "R07",
+    "text": "Trace slow authorizations to the commit span."
+  }
+]

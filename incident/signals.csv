@@ -1,0 +1,22 @@
+id,service,kind,at,known,strength,clears,detail
+E01,legacy,fault,09:46,09:46,0.99,,Legacy shard lost its read lease
+E02,cache,change,09:55,09:55,0.51,,An eviction threshold changed
+E03,storage,fault,10:01,10:08,0.98,,Disk queue depth exceeded 900 on primary
+E04,ledger,symptom,10:03,10:03,0.72,,Commit duration exceeded 2 seconds
+E05,payments,symptom,10:04,10:04,0.70,,Authorizations stalled waiting for commits
+E06,checkout,symptom,10:05,10:05,0.60,,Order submissions timed out
+E07,reports,symptom,10:06,10:06,0.55,,Daily rollup missed its freshness target
+E08,mail,fault,10:07,10:07,0.99,,Delivery queue hit its hard limit
+E09,inventory,change,10:09,10:09,0.42,,A new inventory worker was deployed
+E10,storage,clear,10:12,10:16,1,E03,Disk queue returned to baseline
+E11,ledger,clear,10:13,10:16,1,E04,Commit duration returned to baseline
+E12,payments,clear,10:14,10:16,1,E05,Authorizations resumed
+E13,checkout,clear,10:15,10:16,1,E06,Order submissions recovered
+E14,reports,clear,10:15,10:16,1,E07,Daily rollup caught up
+E15,cache,fault,10:18,10:18,0.95,,High eviction volume forced repeated cold reads
+E16,search,symptom,10:19,10:19,0.55,,Product searches became slow
+E17,inventory,symptom,10:20,10:20,0.60,,Stock lookups exceeded the read budget
+E18,replica,fault,10:25,10:25,0.99,,Read replica stopped applying log entries
+E19,cache,clear,10:26,10:26,1,E15,Cache reads recovered
+E20,mail,clear,10:28,10:28,1,E08,Mail queue drained
+E21,replica,clear,10:34,10:34,1,E18,Replica caught up
