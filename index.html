@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FaultlineGraph · Temporal GraphRAG</title>
+<style>
+:root{color-scheme:dark;--accent:#ffad80;--text:#f3f5fb;--muted:#a6acbf;--line:#2c3344;--panel:#161c29;--base:#0e121b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--text);font:15px/1.55 system-ui,sans-serif}
+body:before{content:"";position:absolute;inset:0 0 auto;height:460px;pointer-events:none;z-index:-1;
+background:radial-gradient(ellipse at 80% -20%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 65%)}
+main,nav{width:min(1160px,92%);margin:auto}
+nav,.row,.label,form,.inline{display:flex;align-items:center;gap:12px}
+nav,.row{justify-content:space-between}
+nav{padding:25px 0;border-bottom:1px solid var(--line)}
+nav strong{font-size:20px;letter-spacing:-1px}
+nav a{color:var(--text);font-size:14px;text-decoration:none}
+nav a:hover{color:var(--accent)}
+#mode{margin-left:auto;margin-right:16px}
+h1{font-size:clamp(32px,4.6vw,60px);letter-spacing:-.055em;line-height:1.1;font-weight:550;margin:13px 0}
+h2{font-size:19px;letter-spacing:-.03em;margin:0}
+p{margin:6px 0;color:var(--muted)}
+header{margin:46px 0 25px}
+.label,.mono,code,summary,pre{font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+.label,summary{text-transform:uppercase;letter-spacing:.12em}
+.label,.tag,summary{color:var(--accent)}
+.mark{width:22px;height:22px;display:inline-block;background:repeating-linear-gradient(115deg,var(--accent) 0 4px, transparent 4px 7px);border-radius:6px}
+button,input,select{font:inherit;padding:12px 15px;background:var(--panel);color:var(--text);border-radius:9px;border:1px solid var(--line);min-width:0}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+form{margin:18px 0;padding:7px;background:var(--panel);border:1px solid #3e475e;border-radius:14px}
+input{flex:1;border:0}
+button.primary{font-weight:650;color:#101521;background:var(--accent);border:0;padding-inline:24px}
+button[disabled]{opacity:.55;cursor:progress}
+select{width:100%;max-width:720px;font-size:16px}
+.tools{margin-bottom:25px}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
+.stack{display:grid;gap:17px;align-content:start;min-width:0}
+.answer{white-space:pre-line;font-size:18px;letter-spacing:-.015em;margin:16px 0 0;line-height:1.65}
+.ribbon{display:flex;gap:9px;flex-wrap:wrap;align-items:center;color:var(--muted);margin:10px 0}
+.tag{background:#0e121b;border-radius:6px;padding:3px 8px}
+hr{border:0;border-top:1px solid var(--line);margin:19px 0}
+.bar{height:7px;border-radius:5px;background:#2c3341;margin:9px 0 16px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:5px;transform-origin:left;animation:fill .5s ease-out}
+@keyframes fill{from{transform:scaleX(0)}}
+.small{color:var(--muted);font-size:13px}
+.source{border-top:1px solid var(--line);padding:16px 0 0;margin-top:16px}
+pre{padding:16px;border-radius:9px;background:var(--base);max-height:440px;overflow:auto;white-space:pre-wrap;color:#dce2f4}
+summary{padding:4px 0}
+article,div,section,h2,pre,p{overflow-wrap:anywhere;min-width:0}
+footer{margin:25px 0 55px;line-height:1.7}
+#warning{color:#ffbf86}
+[hidden]{display:none!important}
+@media(max-width:780px){.grid{grid-template-columns:100%}.panel{padding:17px}.inline{align-items:stretch;flex-direction:column}#mode{display:none}header{margin-top:29px}.answer{font-size:16px}nav{padding:16px 0}form{align-items:stretch;flex-direction:column}input{font-size:16px}button{font-size:15px}select{text-overflow:ellipsis}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<nav><div class="mark"></div><strong>FaultlineGraph</strong><span class="label" id="mode"></span>
+<a href="https://github.com/Djordje3002/FaultlineGraph">View source ↗</a></nav>
+<main>
+<header><span class="label">Temporal GraphRAG</span>
+<h1>What did we know then?</h1><p id="intro"></p></header>
+<section class="tools">
+<form hidden><input aria-label="Question" maxlength="480" required><button class="primary">Run query ↗</button></form>
+<div class="inline"><label for="examples" class="label">Examples</label><select id="examples"></select></div>
+<p role="alert" id="warning"></p>
+</section>
+<section id="result" aria-live="polite" class="grid"></section>
+<footer class="small">Scores rank hypotheses. A dependency path alone cannot establish causation.<br>FaultlineGraph · Synthetic data · <span id="origin"></span></footer>
+</main>
+<script id="records" type="application/json">{"What links checkout and reports at 10:09?":{"status":"answered","answer":"Leading hypothesis at 10:09 UTC — storage. Disk queue depth exceeded 900 on primary. [E03]\ncheckout → payments → ledger → storage [L03] [L05] [L06]\nreports → ledger → storage [L10] [L06]\nNext check — Compare disk queue depth with write latency. Check whether a scheduled compaction overlaps the spike. [R01]","evidence":[{"id":"E03","title":"fault signal","text":"10:01 UTC · storage · Disk queue depth exceeded 900 on primary. Observed at 10:08."},{"id":"L03","title":"Routing manifest","text":"checkout depends on payments. Valid from 08:00, known at 08:00."},{"id":"L05","title":"Routing manifest","text":"payments depends on ledger. Valid from 08:00, known at 08:00."},{"id":"L06","title":"Routing manifest","text":"ledger depends on storage. Valid from 08:00, known at 08:00."},{"id":"L10","title":"Routing manifest","text":"reports depends on ledger. Valid from 08:00, known at 08:00."},{"id":"R01","title":"Runbook","text":"Compare disk queue depth with write latency. Check whether a scheduled compaction overlaps the spike."}],"trace":{"targets":["checkout","reports"],"at":"10:09","excluded":[],"candidates":[{"service":"storage","signal":"E03","score":0.59066,"fit":0.71675,"freshness":0.8409,"strength":0.98,"paths":[["checkout","payments","ledger","storage"],["reports","ledger","storage"]],"links":[["L03","L05","L06"],["L10","L06"]]},{"service":"ledger","signal":"E04","score":0.16428,"fit":0.81199,"freshness":0.87813,"strength":0.2304,"paths":[["checkout","payments","ledger"],["reports","ledger"]],"links":[["L03","L05"],["L10"]]}]}},"What links checkout and reports at 10:06?":{"status":"answered","answer":"Leading hypothesis at 10:06 UTC — ledger. Commit duration exceeded 2 seconds. [E04]\ncheckout → payments → ledger [L03] [L05]\nreports → ledger [L10]\nNext check — Inspect commit duration by shard. Check the storage queue before increasing worker counts. [R02]","evidence":[{"id":"E04","title":"symptom signal","text":"10:03 UTC · ledger · Commit duration exceeded 2 seconds. Observed at 10:03."},{"id":"L03","title":"Routing manifest","text":"checkout depends on payments. Valid from 08:00, known at 08:00."},{"id":"L05","title":"Routing manifest","text":"payments depends on ledger. Valid from 08:00, known at 08:00."},{"id":"L10","title":"Routing manifest","text":"reports depends on ledger. Valid from 08:00, known at 08:00."},{"id":"R02","title":"Runbook","text":"Inspect commit duration by shard. Check the storage queue before increasing worker counts."}],"trace":{"targets":["checkout","reports"],"at":"10:06","excluded":[],"candidates":[{"service":"ledger","signal":"E04","score":0.17531,"fit":0.81199,"freshness":0.93708,"strength":0.2304,"paths":[["checkout","payments","ledger"],["reports","ledger"]],"links":[["L03","L05"],["L10"]]}]}},"Trace checkout at 10:09 without storage":{"status":"answered","answer":"Leading hypothesis at 10:09 UTC — payments. Authorizations stalled waiting for commits. [E05]\ncheckout → payments [L03]\nNext check — Trace slow authorizations to the commit span. [R07]","evidence":[{"id":"E05","title":"symptom signal","text":"10:04 UTC · payments · Authorizations stalled waiting for commits. Observed at 10:04."},{"id":"L03","title":"Routing manifest","text":"checkout depends on payments. Valid from 08:00, known at 08:00."},{"id":"R07","title":"Runbook","text":"Trace slow authorizations to the commit span."}],"trace":{"targets":["checkout"],"at":"10:09","excluded":["storage"],"candidates":[{"service":"payments","signal":"E05","score":0.17926,"fit":0.8918,"freshness":0.89735,"strength":0.224,"paths":[["checkout","payments"]],"links":[["L03"]]},{"service":"checkout","signal":"E06","score":0.17606,"fit":1,"freshness":0.917,"strength":0.192,"paths":[["checkout"]],"links":[[]]},{"service":"ledger","signal":"E04","score":0.15762,"fit":0.77908,"freshness":0.87813,"strength":0.2304,"paths":[["checkout","payments","ledger"]],"links":[["L03","L05"]]},{"service":"inventory","signal":"E09","score":0.15502,"fit":0.7098,"freshness":1,"strength":0.2184,"paths":[["checkout","inventory"]],"links":[["L04"]]},{"service":"cache","signal":"E02","score":0.10372,"fit":0.52965,"freshness":0.73841,"strength":0.2652,"paths":[["checkout","inventory","cache"]],"links":[["L04","L07"]]}]}},"Why are search and inventory slow at 10:26?":{"status":"abstained","answer":"No shared path has sufficient active evidence.","evidence":[],"trace":{"targets":["search","inventory"],"at":"10:26","excluded":[],"candidates":[{"service":"cache","signal":"E02","score":0.1094,"fit":0.80739,"freshness":0.51095,"strength":0.2652,"paths":[["search","cache"],["inventory","cache"]],"links":[["L08"],["L07"]]}]}},"Why are search and inventory slow at 10:27?":{"status":"answered","answer":"Leading hypothesis at 10:27 UTC — replica. Read replica stopped applying log entries. [E18]\nsearch → replica [L13]\ninventory → replica [L14]\nNext check — Check the last applied log offset and the leader watermark. [R04]","evidence":[{"id":"E18","title":"fault signal","text":"10:25 UTC · replica · Read replica stopped applying log entries. Observed at 10:25."},{"id":"L13","title":"Routing manifest","text":"search depends on replica. Valid from 10:25, known at 10:27."},{"id":"L14","title":"Routing manifest","text":"inventory depends on replica. Valid from 10:25, known at 10:27."},{"id":"R04","title":"Runbook","text":"Check the last applied log offset and the leader watermark."}],"trace":{"targets":["search","inventory"],"at":"10:27","excluded":[],"candidates":[{"service":"replica","signal":"E18","score":0.81916,"fit":0.86407,"freshness":0.9576,"strength":0.99,"paths":[["search","replica"],["inventory","replica"]],"links":[["L13"],["L14"]]},{"service":"cache","signal":"E02","score":0.10706,"fit":0.80739,"freshness":0.5,"strength":0.2652,"paths":[["search","cache"],["inventory","cache"]],"links":[["L08"],["L07"]]}]}},"Trace mobile and reports at 10:14":{"status":"answered","answer":"Leading hypothesis at 10:14 UTC — storage. Disk queue depth exceeded 900 on primary. [E03]\nmobile → checkout → payments → ledger → storage [L02] [L03] [L05] [L06]\nreports → ledger → storage [L10] [L06]\nNext check — Compare disk queue depth with write latency. Check whether a scheduled compaction overlaps the spike. [R01]","evidence":[{"id":"E03","title":"fault signal","text":"10:01 UTC · storage · Disk queue depth exceeded 900 on primary. Observed at 10:08."},{"id":"L02","title":"Routing manifest","text":"mobile depends on checkout. Valid from 08:00, known at 08:00."},{"id":"L03","title":"Routing manifest","text":"checkout depends on payments. Valid from 08:00, known at 08:00."},{"id":"L05","title":"Routing manifest","text":"payments depends on ledger. Valid from 08:00, known at 08:00."},{"id":"L06","title":"Routing manifest","text":"ledger depends on storage. Valid from 08:00, known at 08:00."},{"id":"L10","title":"Routing manifest","text":"reports depends on ledger. Valid from 08:00, known at 08:00."},{"id":"R01","title":"Runbook","text":"Compare disk queue depth with write latency. Check whether a scheduled compaction overlaps the spike."}],"trace":{"targets":["mobile","reports"],"at":"10:14","excluded":[],"candidates":[{"service":"storage","signal":"E03","score":0.48232,"fit":0.65224,"freshness":0.75458,"strength":0.98,"paths":[["mobile","checkout","payments","ledger","storage"],["reports","ledger","storage"]],"links":[["L02","L03","L05","L06"],["L10","L06"]]},{"service":"ledger","signal":"E04","score":0.13415,"fit":0.73891,"freshness":0.78799,"strength":0.2304,"paths":[["mobile","checkout","payments","ledger"],["reports","ledger"]],"links":[["L02","L03","L05"],["L10"]]}]}}}</script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const records = JSON.parse($("#records").textContent);
+const local = location.protocol === "http:" && ["localhost","127.0.0.1"].includes(location.hostname);
+const select = $("#examples");
+const form = $("form");
+const input = $("input");
+function el(parent, tag, text, cls) {
+    const child = document.createElement(tag);
+    if (text !== undefined) child.textContent = text;
+    if (cls) child.className = cls;
+    parent.appendChild(child);
+    return child;
+}
+function card(parent, label) {
+    const c = el(parent, "article", undefined, "panel");
+    el(c, "h2", label);
+    return c;
+}
+function bar(parent, name, value, fraction, detail) {
+    const line = el(parent, "div", undefined, "row");
+    el(line,"span",name,"mono");
+    el(line,"strong",value,"mono tag");
+    if (detail) el(parent,"p",detail,"small");
+    const track = el(parent,"div",undefined,"bar");
+    el(track,"i").style.width = (100 * Math.max(0, Math.min(1, fraction))) + "%";
+}
+function analyze(container, trace) {
+    if (trace.services) return el(card(container,"Services"),"p",trace.services.join(", "));
+    const panel = card(container, "Hypotheses · " + trace.at + " UTC");
+    el(panel,"p","Starting at " + trace.targets.join(" + ") + (trace.excluded.length ? " · excluding " + trace.excluded.join(", ") : ""), "small");
+    el(panel,"hr");
+    if (!trace.candidates.length) el(panel,"p","No active signals share a path.");
+    for (const candidate of trace.candidates) {
+        bar(panel, candidate.service + " · " + candidate.signal, candidate.score.toFixed(3),
+            candidate.score, candidate.paths.map(p => p.join(" → ")).join("   /   "));
+    }
+}
+function render(data) {
+    const root = $("#result");
+    root.replaceChildren();
+    const left = el(root,"div",undefined,"stack");
+    const right = el(root,"div",undefined,"stack");
+    const answer = card(left, data.status === "answered" ? "Grounded answer" : "More evidence needed");
+    const badge = el(answer,"div",undefined,"ribbon mono");
+    el(badge,"span",data.status,"tag");
+    el(badge,"span",local ? data.generation + " · " + data.duration_ms + " ms" : "recorded example");
+    el(answer,"div",data.answer,"answer");
+    if (data.model_summary) {
+        el(answer,"hr");
+        el(answer,"span","Model interpretation","label");
+        el(answer,"p",data.model_summary,"answer");
+    }
+    analyze(right,data.trace);
+    if (data.evidence.length) {
+        const refs = card(left,"Evidence · " + data.evidence.length);
+        for (const item of data.evidence) {
+            const article = el(refs,"div",undefined,"source");
+            const heading = el(article,"div",undefined,"inline");
+            el(heading,"span",item.id,"mono tag");
+            el(heading,"strong",item.title);
+            el(article,"p",item.text);
+            if (item.location) el(article,"div",item.location,"small mono");
+        }
+    }
+    const details = el(right,"details",undefined,"panel");
+    el(details,"summary","Inspect full trace");
+    el(details,"pre",JSON.stringify(data.trace,null,2));
+}
+let sequence = 0;
+async function run(question) {
+    const id = ++sequence;
+    $("#warning").textContent = "";
+    if (!local) return render(records[question]);
+    $("button").disabled = true;
+    $("#result").replaceChildren();
+    $("#warning").textContent = "Running query…";
+    try {
+        const res = await fetch("/ask", {method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({question})});
+        const data = await res.json();
+        if (sequence !== id) return;
+        if (!res.ok) throw Error(data.error);
+        $("#warning").textContent = "";
+        render(data);
+    } catch (e) {
+        if (sequence === id) $("#warning").textContent = e.message || "Unable to query the local pipeline.";
+    } finally {
+        if (sequence === id) $("button").disabled = false;
+    }
+}
+async function start() {
+    $("#mode").textContent = local ? "Local service" : "Offline replay";
+    $("#intro").textContent = local ? "Name a service and UTC time. Add “without storage” to remove a dependency from this investigation." : "Explore recorded pipeline results. Run python app.py serve in the repository to ask your own questions.";
+    $("#origin").textContent = local ? "Connected to the local Python pipeline" : "Precomputed locally, no network requests";
+    form.hidden = !local;
+    const questions = local ? await (await fetch("/examples")).json() : Object.keys(records);
+    for (const q of questions) select.add(new Option(q,q));
+    const choose = () => {input.value = select.value;run(input.value)};
+    select.addEventListener("change", choose);
+    form.addEventListener("submit", e => {e.preventDefault();run(input.value)});
+    choose();
+}
+start().catch(() => {$("#warning").textContent = "Could not load examples. Check the local service."});
+</script>
+</body>
+</html>
