@@ -98,7 +98,7 @@ The source manifest is assumed to be predeclared. Service names, routing end tim
 
 ## Model integration
 
-The default answer uses a ranked path explanation and runbook lookup. For generative RAG, start a local OpenAI-compatible server with JSON output support and substitute its loaded model ID below.
+The default answer uses a ranked path explanation and runbook lookup. For generative RAG, start a local OpenAI-compatible server with JSON Schema output support and substitute its loaded model ID below.
 
 ```sh
 export RAG_URL=http://127.0.0.1:1234/v1
@@ -107,7 +107,7 @@ python app.py serve --model YOUR_CHAT_MODEL
 
 The model only summarizes retrieved evidence. It cannot change the cutoff, traverse additional services or execute runbooks.
 
-[The model adapter](model.py) accepts loopback HTTP only. It requests structured claims from `/chat/completions` and checks source IDs, literal quotes and numeric tokens. Valid output appears in `model_summary` alongside the baseline. If synthesis fails, the response keeps the baseline and reports `offline fallback`. A matching quote alone cannot prove entailment. Check the evidence before trusting a generated interpretation.
+[The model adapter](model.py) accepts loopback HTTP only. It builds a JSON Schema for `/chat/completions` from required source IDs. The model writes a sentence per ID. The application attaches the original source text and validates coverage, vocabulary and numeric tokens. The summary must address the leading service and preserve its measured values. Valid output appears in `model_summary` alongside the baseline. If synthesis fails, the response keeps the baseline and reports `offline fallback`. A matching quote alone cannot prove entailment. Check the evidence before trusting a generated interpretation.
 
 ## Reproduce the checks
 
