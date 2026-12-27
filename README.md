@@ -98,6 +98,8 @@ The source manifest is assumed to be predeclared. Service names, routing end tim
 
 ## Model integration
 
+**[CPU model experiment](https://github.com/Djordje3002/FolioRAG/blob/main/docs/inference.md)** · The Qwen 2.5 1.5B example passed the source checks. The report compares the first and revised output contracts and shows the questions, source answers and any accepted summaries.
+
 The default answer uses a ranked path explanation and runbook lookup. For generative RAG, start a local OpenAI-compatible server with JSON Schema output support and substitute its loaded model ID below.
 
 ```sh
