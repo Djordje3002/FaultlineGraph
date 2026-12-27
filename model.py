@@ -65,12 +65,21 @@ def validate(output: dict, evidence: list[dict]) -> str:
 def source_contract(result: dict) -> tuple[list[dict], str]:
     """Select mandatory facts in trusted code before invoking the model."""
     records = result["evidence"]
-    return records[:1], ("Summarize the leading signal as a hypothesis. Name the service, "
-                         "include its observed symptom and preserve numeric measurements.")
+    if result.get("trace", {}).get("candidates"):
+        # Route and timestamps are owned by the graph, so the model receives
+        # only the actual observation to paraphrase.
+        event = records[0]
+        _, _, detail = event["text"].split(" · ", 2)
+        detail = detail.rsplit(". Observed at ", 1)[0]
+        return [dict(event, text=detail)], "Preserve the symptom, measurements and units."
+    return records[:1], "Preserve the observation."
 
 
 def summarize(question, result, model):
     records, task = source_contract(result)
+    graph = result.get("trace", {}).get("candidates")
+    if graph:
+        question = "What was observed? State only the symptom and its measurements, in one plain sentence."
     sources = {record["id"]: record["text"] for record in records}
     schema = {
         "type": "object", "additionalProperties": False, "required": list(sources),
@@ -96,15 +105,25 @@ def summarize(question, result, model):
         source_words = set(re.findall(r"[a-z]{4,}", quote.lower()))
         if source_words and not words.intersection(source_words):
             raise ValueError("No lexical support")
-        if key.startswith("E"):
-            _, service, observation = quote.split(" · ", 2)
-            if service.casefold() not in sentence.casefold():
-                raise ValueError("Missing leading service")
-            values = re.findall(r"\d+", observation.split(". Observed at")[0])
-            if not set(values) <= set(re.findall(r"\d+", sentence)):
-                raise ValueError("Missing measurement")
+        if graph:
+            values = set(re.findall(r"\d+", quote))
+            if values != set(re.findall(r"\d+", sentence)):
+                raise ValueError("Measurement mismatch")
         claims.append({"id": key, "quote": quote, "sentence": sentence})
-    return validate({"claims": claims}, records)
+    description = validate({"claims": claims}, records)
+    if not graph:
+        return description
+
+    top = graph[0]
+    event = result["evidence"][0]
+    if (top["signal"] != event["id"] or records[0]["text"] not in event["text"]
+            or top["service"] != event["text"].split(" · ", 2)[1]):
+        raise ValueError("Inconsistent event provenance")
+    lines = [f'Leading hypothesis — {top["service"]}. {description}']
+    for path, refs in zip(top["paths"], top["links"], strict=True):
+        if len(path) > 1:
+            lines.append(" → ".join(path) + " " + " ".join(f"[{ref}]" for ref in refs))
+    return "\n".join(lines)
 
 
 def synthesize(question: str, result: dict, model: str | None) -> dict:

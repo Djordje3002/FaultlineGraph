@@ -61,3 +61,19 @@ class ReplayTests(unittest.TestCase):
         self.assertGreater(graph["correct"], results["direct_only"]["correct"])
         self.assertEqual(graph["future_citations"], 0)
         self.assertGreater(results["leaky_hindsight"]["future_citations"], 0)
+
+    def test_model_cannot_replace_graph_or_change_measurements(self):
+        from model import synthesize
+        from unittest.mock import patch
+        question = "What links checkout and reports at 10:09?"
+        for measurement in [900, 901]:
+            result = self.incident.ask(question)
+            with patch("model.complete", return_value={"E03": f"Disk queue exceeded {measurement}."}):
+                synthesize(question, result, "fixture")
+            if measurement == 901:
+                self.assertNotIn("model_summary", result)
+            else:
+                self.assertIn("storage", result["model_summary"])
+                self.assertIn("reports → ledger → storage", result["model_summary"])
+                self.assertIn("[E03]", result["model_summary"])
+                self.assertIn("[L10]", result["model_summary"])
